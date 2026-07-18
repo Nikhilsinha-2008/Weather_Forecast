@@ -1,4 +1,5 @@
 import requests
+from pathlib import Path
 
 WMO_CODES = {
     0: "Clear sky",
@@ -27,8 +28,11 @@ WMO_CODES = {
     99: "Thunderstorm with heavy hail",
 }
 
+IMAGE_DIR = Path("images")
+IMAGE_DICT = {img.stem: f"images\\{img.name}" for img in IMAGE_DIR.glob("*.jpeg")}
 
-def get_data(place, day_to_forecast, kind):
+
+def get_data(place, day_to_forecast):
     # Fixed endpoint for the Forecast API
     geo_url = "https://geocoding-api.open-meteo.com/v1/search"
     geo_params = {"name": place, "count": 1, "language": "en", "format": "json"}
@@ -36,6 +40,7 @@ def get_data(place, day_to_forecast, kind):
     location_data = geo_response.json()
     lat = location_data["results"][0]["latitude"]
     lon = location_data["results"][0]["longitude"]
+    name = location_data["results"][0]["name"]
     # location_data["results"][0] ---> "latitude", "longitude"
     url = "https://api.open-meteo.com/v1/forecast"
     params = {
@@ -48,19 +53,8 @@ def get_data(place, day_to_forecast, kind):
 
     response = requests.get(url, params=params)
     data = response.json()
-    match kind:
-        case "Temperature":
-            plot_x = data["hourly"]["time"]
-            plot_y = data["hourly"]["temperature_2m"]
 
-            return (plot_x, plot_y)
-
-        case "Sky":
-            plot_x = data["hourly"]["time"]
-            plot_y = data["hourly"]["weather_code"]
-
-            sky_type = [WMO_CODES[i] for i in plot_y]
-            return (plot_x, plot_y)
+    return data, name
 
 
-# get_data(day_to_forecast=1, place="Tokyo", kind="Sky")
+get_data(day_to_forecast=1, place="Nth")
